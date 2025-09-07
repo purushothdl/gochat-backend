@@ -20,7 +20,7 @@ import (
 type TestDatabase struct {
 	Container *postgres.PostgresContainer
 	Pool      *pgxpool.Pool
-	IsMock    bool // Flag to indicate if this is a mock database
+	IsMock    bool 
 }
 
 // NewTestDatabase creates a new PostgreSQL container for testing
@@ -47,8 +47,7 @@ func NewTestDatabase(ctx context.Context) (*TestDatabase, error) {
 			}
 		}()
 		
-		postgresContainer, err = postgres.RunContainer(ctx,
-			testcontainers.WithImage("postgres:15-alpine"),
+		postgresContainer, err = postgres.Run(ctx, "postgres:15-alpine",
 			postgres.WithDatabase("testdb"),
 			postgres.WithUsername("testuser"),
 			postgres.WithPassword("testpass"),
