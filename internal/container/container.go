@@ -1,6 +1,7 @@
 package container
 
 import (
+	"context"
 	"fmt"
 	"log/slog"
 
@@ -17,6 +18,7 @@ import (
 	"github.com/purushothdl/gochat-backend/internal/infrastructure/imageproc"
 	"github.com/purushothdl/gochat-backend/internal/infrastructure/postgres"
 	"github.com/purushothdl/gochat-backend/internal/infrastructure/redis"
+	redisClient "github.com/redis/go-redis/v9"
 	"github.com/purushothdl/gochat-backend/internal/infrastructure/s3"
 	"github.com/purushothdl/gochat-backend/internal/shared/validator"
 	"github.com/purushothdl/gochat-backend/internal/transport/http/middleware"
@@ -42,6 +44,7 @@ type Container struct {
 	PresenceProvider contracts.PresenceManager
 	EmailService     *email.ResendService
 	ImageProcessor   *imageproc.Processor
+	RedisClient      *redisClient.Client
 
 	// Domain Services
 	AuthService    *auth.Service
@@ -103,6 +106,16 @@ func (c *Container) Build() error {
 	}
 	c.EmailService = email.NewResendService(&c.Config.Resend)
 	c.ImageProcessor = imageproc.NewProcessor(c.Config.Upload.AllowedTypes)
+	
+	// Initialize Redis client for middleware
+	opt, err := redisClient.ParseURL(c.Config.Redis.URL)
+	if err != nil {
+		return fmt.Errorf("failed to parse redis url: %w", err)
+	}
+	c.RedisClient = redisClient.NewClient(opt)
+	if err := c.RedisClient.Ping(context.Background()).Err(); err != nil {
+		return fmt.Errorf("failed to connect to redis: %w", err)
+	}
 
 	// Build Domain Services
 	c.AuthService = auth.NewService(c.AuthRepo, c.UserRepo, c.PasswordResetRepo, c.EmailService, c.Config, c.Logger)
@@ -126,6 +139,14 @@ func (c *Container) Build() error {
 
 	// Build Middleware
 	c.AuthMiddleware = middleware.NewAuthMiddleware(c.Config, c.UserRepo)
+	
+	// Initialize security middleware
+	middleware.InitializeSecurityMiddleware(c.Config)
+	
+	// Initialize rate limiting middleware if enabled
+	if c.Config.Security.RateLimitEnabled {
+		middleware.InitializeRateLimiter(c.RedisClient, c.Config)
+	}
 
 	return nil
 }

@@ -1,5 +1,5 @@
 # Makefile
-.PHONY: migrate-up migrate-down migrate-version migrate-create migrate-force build run clean dev-setup deploy-db
+.PHONY: migrate-up migrate-down migrate-version migrate-create migrate-force build run clean dev-setup deploy-db test test-unit test-integration test-with-docker
 
 # Variables
 # Define the path to  main server binary and migration binary
@@ -77,3 +77,37 @@ clean:
 # Production deployment placeholder
 deploy-db: migrate-version migrate-up
 	@echo "Database migration completed for deployment."
+
+# Test Commands
+test:
+	@echo "Running all tests..."
+	@go test ./... -v
+
+test-unit:
+	@echo "Running unit tests..."
+	@go test ./tests/unit/... -v
+
+test-integration:
+	@echo "Running integration tests..."
+	@go test ./tests/integration/... -v
+
+test-with-docker:
+	@echo "Running integration tests with Docker..."
+	@SKIP_DOCKER_TESTS=false go test ./tests/integration/... -v
+
+test-without-docker:
+	@echo "Running integration tests without Docker (skips Docker-dependent tests)..."
+	@SKIP_DOCKER_TESTS=true go test ./tests/integration/... -v
+
+# Test coverage
+test-coverage:
+	@echo "Running tests with coverage..."
+	@go test ./... -coverprofile=coverage.out
+	@go tool cover -html=coverage.out -o coverage.html
+	@echo "Coverage report generated: coverage.html"
+
+# Clean test artifacts
+clean-test:
+	@echo "Cleaning test artifacts..."
+	@rm -f coverage.out coverage.html
+	@echo "Test artifacts cleaned."

@@ -28,6 +28,41 @@ type Client struct {
 	cancel context.CancelFunc
 }
 
+// NewTestClient creates a client for testing purposes without a real WebSocket connection
+func NewTestClient(userID string, hub *Hub) *Client {
+	ctx, cancel := context.WithCancel(context.Background())
+	return &Client{
+		hub:    hub,
+		conn:   nil, // No real connection for testing
+		send:   make(chan []byte, 10),
+		userID: userID,
+		logger: nil, // Logger can be nil for testing
+		rooms:  make(map[string]bool),
+		ctx:    ctx,
+		cancel: cancel,
+	}
+}
+
+// GetUserID returns the user ID for testing purposes
+func (c *Client) GetUserID() string {
+	return c.userID
+}
+
+// GetSendChan returns the send channel for testing purposes
+func (c *Client) GetSendChan() chan []byte {
+	return c.send
+}
+
+// GetContext returns the context for testing purposes
+func (c *Client) GetContext() context.Context {
+	return c.ctx
+}
+
+// GetCancelFunc returns the cancel function for testing purposes
+func (c *Client) GetCancelFunc() context.CancelFunc {
+	return c.cancel
+}
+
 // readPump parses messages from the client and sends them to the hub.
 func (c *Client) readPump() {
 	defer func() {

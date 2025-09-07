@@ -56,6 +56,8 @@ type JWTConfig struct {
 type SecurityConfig struct {
 	BcryptCost        int
 	MaxDevicesPerUser int
+	RateLimitEnabled  bool
+	WebSocketOrigins  []string
 }
 
 type CORSConfig struct {
@@ -132,6 +134,8 @@ func Load() (*Config, error) {
 		Security: SecurityConfig{
 			BcryptCost:        parseInt("BCRYPT_COST", 12),
 			MaxDevicesPerUser: parseInt("MAX_DEVICES_PER_USER", 5),
+			RateLimitEnabled:  getEnvAsBool("RATE_LIMIT_ENABLED", true),
+			WebSocketOrigins:  strings.Split(getEnv("WEBSOCKET_ALLOWED_ORIGINS", "http://localhost:3000,http://localhost:5173,ws://localhost:8081"), ","),
 		},
 
 		CORS: CORSConfig{

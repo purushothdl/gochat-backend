@@ -43,12 +43,19 @@ func NewRouter(
 	}
 }
 
-// The order is important: recovery -> cors -> logger -> request logger -> timeout.
+// The order is important: recovery -> security -> cors -> logger -> request logger -> rate limit -> timeout.
 func (rt *Router) mountMiddlewares(r *chi.Mux, cfg *config.Config, logger *slog.Logger) {
 	r.Use(app_middleware.Recoverer(logger))
+	r.Use(app_middleware.Security())
 	r.Use(app_middleware.CORS(&cfg.CORS))
 	r.Use(app_middleware.WithLogger(logger))
 	r.Use(app_middleware.RequestLogger)
+	
+	// Only apply rate limiting if enabled in configuration
+	if cfg.Security.RateLimitEnabled {
+		r.Use(app_middleware.RateLimit())
+	}
+	
 	r.Use(middleware.Timeout(60 * time.Second))
 }
 

@@ -41,19 +41,45 @@ func NewHub(
 	}
 }
 
+// GetClients returns the current set of connected clients for testing purposes
+func (h *Hub) GetClients() map[*Client]bool {
+	return h.clients
+}
+
+// GetRegisterChan returns the registration channel for testing purposes
+func (h *Hub) GetRegisterChan() chan *Client {
+	return h.register
+}
+
+// GetUnregisterChan returns the unregistration channel for testing purposes
+func (h *Hub) GetUnregisterChan() chan *Client {
+	return h.unregister
+}
+
+// GetSubscribeChan returns the subscription channel for testing purposes
+func (h *Hub) GetSubscribeChan() chan *SubscriptionRequest {
+	return h.subscribe
+}
+
 // Run starts the Hub's event loop.
 func (h *Hub) Run() {
 	for {
 		select {
 		case client := <-h.register:
-			h.clients[client] = true
-			h.logger.Info("client registered locally", "user_id", client.userID)
+			if client != nil {
+				h.clients[client] = true
+				h.logger.Info("client registered locally", "user_id", client.userID)
+			}
 
 		case client := <-h.unregister:
-			h.cleanupClient(client)
+			if client != nil {
+				h.cleanupClient(client)
+			}
 
 		case req := <-h.subscribe:
-			go h.startRedisSubscription(req)
+			if req != nil && req.Client != nil {
+				go h.startRedisSubscription(req)
+			}
 		}
 	}
 }
@@ -68,15 +94,24 @@ func (h *Hub) startRedisSubscription(req *SubscriptionRequest) {
 
 	for _, channelName := range req.ChannelNames {
 		client.rooms[channelName] = true
-		if id, ok := parseRoomID(channelName); ok {
-			h.presence.AddToRoom(client.ctx, id, client.userID)
+		if h.presence != nil {
+			if id, ok := parseRoomID(channelName); ok {
+				h.presence.AddToRoom(client.ctx, id, client.userID)
+			}
 		}
+	}
+
+	// Skip Redis subscription if pubsub is not available (for testing)
+	if h.pubsub == nil {
+		return
 	}
 
 	messageChannel, err := h.pubsub.Subscribe(client.ctx, req.ChannelNames...)
 	if err != nil {
 		h.logger.Error("failed to subscribe to redis channels", "error", err, "user_id", client.userID)
-		client.conn.Close()
+		if client.conn != nil {
+			client.conn.Close()
+		}
 		return
 	}
 

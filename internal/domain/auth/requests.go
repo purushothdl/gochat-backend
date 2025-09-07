@@ -23,6 +23,7 @@ type ResetPasswordRequest struct {
 }
 
 type PasswordResetToken struct {
+	Token     string
 	UserID    string
 	ExpiresAt time.Time
 }
