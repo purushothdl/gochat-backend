@@ -108,7 +108,7 @@ func (rl *RateLimiter) getRateLimit(r *http.Request) RateLimitConfig {
 	// Moderate limits for password reset
 	if path == "/api/v1/auth/forgot-password" || path == "/api/v1/auth/reset-password" {
 		return RateLimitConfig{
-			Requests: 3,  // 3 requests
+			Requests: 3,  
 			Window:   time.Minute,
 		}
 	}
@@ -118,12 +118,12 @@ func (rl *RateLimiter) getRateLimit(r *http.Request) RateLimitConfig {
 		switch method {
 		case http.MethodGet, http.MethodHead, http.MethodOptions:
 			return RateLimitConfig{
-				Requests: 100,  // 100 requests
+				Requests: 100,  
 				Window:   time.Minute,
 			}
 		case http.MethodPost, http.MethodPut, http.MethodPatch, http.MethodDelete:
 			return RateLimitConfig{
-				Requests: 50,   // 50 requests
+				Requests: 50,   
 				Window:   time.Minute,
 			}
 		}
@@ -131,7 +131,7 @@ func (rl *RateLimiter) getRateLimit(r *http.Request) RateLimitConfig {
 	
 	// Default limits for non-API endpoints
 	return RateLimitConfig{
-		Requests: 200,  // 200 requests
+		Requests: 200,  
 		Window:   time.Minute,
 	}
 }

@@ -106,7 +106,7 @@ require (
 	github.com/lib/pq v1.10.9
 	github.com/resend/resend-go/v2 v2.21.0
 	github.com/stretchr/testify v1.11.1
-	github.com/testcontainers/testcontainers-go v0.34.0 // indirect
+	github.com/testcontainers/testcontainers-go v0.34.0
 	github.com/testcontainers/testcontainers-go/modules/postgres v0.34.0
 	go.uber.org/atomic v1.7.0 // indirect
 	golang.org/x/crypto v0.41.0

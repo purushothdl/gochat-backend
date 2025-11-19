@@ -12,3 +12,5 @@ coverage.txt
 .vscode/
 .DS_Store
 *.xml
+
+.claude
